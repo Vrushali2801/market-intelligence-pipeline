@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Trend Scouting Pipeline Architecture</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #0f0f13; color: #e4e4e7; padding: 32px; min-height: 100vh; }
+  
+  .container { max-width: 960px; margin: 0 auto; }
+  
+  h1 { text-align: center; font-size: 24px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+  .subtitle { text-align: center; font-size: 13px; color: #71717a; margin-bottom: 28px; }
+  
+  .layer { border: 1px solid; border-radius: 12px; padding: 16px 18px; margin-bottom: 12px; position: relative; }
+  .layer-label { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 12px; }
+  
+  .arrow-down { text-align: center; font-size: 22px; color: #52525b; line-height: 1; margin: 4px 0; }
+  
+  /* Layer colors */
+  .l1 { border-color: #166534; background: #052e1620; }
+  .l1 .layer-label { color: #4ade80; }
+  .l2 { border-color: #1e40af; background: #172554180; }
+  .l2 .layer-label { color: #60a5fa; }
+  .l3 { border-color: #854d0e; background: #42200620; }
+  .l3 .layer-label { color: #fbbf24; }
+  .l4 { border-color: #7e22ce; background: #3b0764180; }
+  .l4 .layer-label { color: #c084fc; }
+  .l5 { border-color: #991b1b; background: #45060620; }
+  .l5 .layer-label { color: #f87171; }
+  .l6 { border-color: #166534; background: #052e1620; }
+  .l6 .layer-label { color: #4ade80; }
+  
+  .cards { display: flex; gap: 8px; flex-wrap: wrap; }
+  .card { flex: 1; min-width: 130px; background: #18181b; border: 1px solid #27272a; border-radius: 8px; padding: 10px; text-align: center; }
+  .card-title { font-weight: 600; font-size: 12px; color: #fff; margin-bottom: 2px; }
+  .card-sub { font-size: 10px; color: #a1a1aa; }
+  .card-badge { font-size: 9px; font-weight: 600; margin-top: 4px; padding: 2px 6px; border-radius: 4px; display: inline-block; }
+  .badge-green { background: #052e16; color: #4ade80; }
+  .badge-amber { background: #422006; color: #fbbf24; }
+  .badge-gray { background: #27272a; color: #71717a; }
+  
+  .card.dashed { border-style: dashed; border-color: #3f3f46; }
+  .card.dashed .card-title { color: #71717a; }
+  
+  /* Flow row */
+  .flow-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .flow-node { background: #18181b; border: 1px solid #3b82f6; border-radius: 6px; padding: 6px 14px; font-size: 11px; font-weight: 600; color: #e4e4e7; white-space: nowrap; }
+  .flow-arrow { color: #60a5fa; font-size: 14px; }
+  
+  .sub-cards { display: flex; gap: 6px; flex-wrap: wrap; }
+  .sub-card { background: #18181b; border: 1px solid #27272a; border-radius: 5px; padding: 4px 10px; font-size: 9px; color: #a1a1aa; }
+  
+  /* Supervisor */
+  .supervisor { background: linear-gradient(135deg, #7c3aed, #a855f7); text-align: center; padding: 12px; border-radius: 8px; font-weight: 700; font-size: 14px; color: #fff; margin-bottom: 14px; }
+  .supervisor-sub { font-weight: 400; font-size: 10px; color: #e9d5ff; margin-top: 2px; }
+  
+  /* Agent cards */
+  .agents { display: flex; gap: 10px; flex-wrap: wrap; }
+  .agent { flex: 1; min-width: 200px; background: #18181b; border-radius: 8px; padding: 12px; }
+  .agent-title { font-weight: 700; font-size: 12px; margin-bottom: 2px; }
+  .agent-sub { font-size: 9px; color: #71717a; margin-bottom: 8px; }
+  .agent-list { font-size: 10px; line-height: 1.7; color: #a1a1aa; }
+  
+  .agent.ingestion { border: 2px solid #06b6d4; }
+  .agent.ingestion .agent-title { color: #22d3ee; }
+  .agent.analysis { border: 2px solid #f59e0b; }
+  .agent.analysis .agent-title { color: #fbbf24; }
+  .agent.evaluation { border: 2px solid #ef4444; }
+  .agent.evaluation .agent-title { color: #f87171; }
+  
+  /* LLM task grid */
+  .llm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+  .llm-task { border-radius: 5px; padding: 6px 8px; text-align: center; }
+  .llm-task-name { font-size: 10px; font-weight: 600; color: #fff; }
+  .llm-task-model { font-size: 8px; margin-top: 2px; }
+  .groq { background: #422006; border: 1px solid #f59e0b; }
+  .groq .llm-task-model { color: #fbbf24; }
+  .deepseek { background: #172554; border: 1px solid #3b82f6; }
+  .deepseek .llm-task-model { color: #60a5fa; }
+  
+  .threshold { font-size: 8px; color: #71717a; font-style: italic; }
+  
+  /* Storage row */
+  .storage-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .storage-item { flex: 1; min-width: 150px; background: #18181b; border: 1px solid #27272a; border-radius: 6px; padding: 8px 12px; }
+  .storage-item strong { color: #fff; font-size: 11px; }
+  .storage-item span { font-size: 9px; color: #71717a; display: block; margin-top: 2px; }
+  
+  /* Output cards */
+  .output-cards { display: flex; gap: 10px; flex-wrap: wrap; }
+  .output-card { flex: 1; min-width: 180px; background: #18181b; border: 1.5px solid #22c55e; border-radius: 8px; padding: 10px; }
+  .output-title { font-weight: 600; color: #4ade80; font-size: 12px; margin-bottom: 6px; }
+  .output-list { font-size: 10px; line-height: 1.8; color: #a1a1aa; }
+  
+  /* Legend */
+  .legend { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; background: #18181b; border: 1px solid #27272a; border-radius: 8px; padding: 10px 16px; margin-bottom: 10px; }
+  .legend-title { font-size: 10px; font-weight: 700; color: #fff; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 9px; color: #a1a1aa; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+  .dot-groq { background: #422006; border: 1px solid #f59e0b; }
+  .dot-ds { background: #172554; border: 1px solid #3b82f6; }
+  
+  /* Footer */
+  .footer { background: linear-gradient(135deg, #18181b, #27272a); text-align: center; padding: 14px; border-radius: 8px; font-size: 12px; font-weight: 600; color: #fff; }
+  .footer span { color: #4ade80; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>AI-Powered Trend Scouting Pipeline</h1>
+<p class="subtitle">Complete Architecture — All Free Tools — Multi-Agent with Dual LLM Strategy</p>
+
+<!-- LAYER 1 -->
+<div class="layer l1">
+  <div class="layer-label">Layer 1 — Data Sources (Free)</div>
+  <div class="cards">
+    <div class="card">
+      <div class="card-title">Google News RSS</div>
+      <div class="card-sub">feedparser library</div>
+      <div class="card-badge badge-green">Free · Unlimited</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Currents API</div>
+      <div class="card-sub">News headlines</div>
+      <div class="card-badge badge-green">Free · 600 req/day</div>
+    </div>
+    <div class="card">
+      <div class="card-title">arXiv API</div>
+      <div class="card-sub">Research papers</div>
+      <div class="card-badge badge-green">Free · Unlimited</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Industry RSS</div>
+      <div class="card-sub">TechCrunch, Wired, etc.</div>
+      <div class="card-badge badge-green">Free · feedparser</div>
+    </div>
+    <div class="card dashed">
+      <div class="card-title">Google Patents</div>
+      <div class="card-sub">Optional stretch goal</div>
+      <div class="card-badge badge-gray">SerpAPI free tier</div>
+    </div>
+  </div>
+</div>
+
+<div class="arrow-down">▼</div>
+
+<!-- LAYER 2 -->
+<div class="layer l2">
+  <div class="layer-label">Layer 2 — n8n Orchestration (self-hosted Docker, free, unlimited)</div>
+  <div class="flow-row">
+    <div class="flow-node">⏰ Cron: every 6h</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node">🔗 HTTP: Fetch all sources</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node">🔀 Merge + Deduplicate</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node">📤 POST /api/pipeline/run</div>
+  </div>
+  <div class="sub-cards">
+    <div class="sub-card">📧 Email / Teams digest of results</div>
+    <div class="sub-card">👤 Human approval loop for low-confidence cards</div>
+    <div class="sub-card">🔁 Webhook: receive results back from LangGraph</div>
+  </div>
+</div>
+
+<div class="arrow-down">▼</div>
+
+<!-- LAYER 3 -->
+<div class="layer l3">
+  <div class="layer-label">Layer 3 — FastAPI Gateway</div>
+  <div style="font-size:11px;color:#d4d4d8;">
+    <code style="color:#fbbf24">/api/pipeline/run</code> → triggers LangGraph &nbsp;|&nbsp;
+    <code style="color:#fbbf24">/api/webhook/done</code> → sends results to n8n &nbsp;|&nbsp;
+    <code style="color:#fbbf24">/api/trends</code> → serves data to Streamlit
+  </div>
+</div>
+
+<div class="arrow-down">▼</div>
+
+<!-- LAYER 4 -->
+<div class="layer l4">
+  <div class="layer-label">Layer 4 — LangGraph Multi-Agent System</div>
+  
+  <div class="supervisor">
+    🧠 SUPERVISOR AGENT
+    <div class="supervisor-sub">Routes tasks to agents · Aggregates final output · Controls flow via conditional edges</div>
+  </div>
+  
+  <div class="agents">
+    <div class="agent ingestion">
+      <div class="agent-title">INGESTION AGENT</div>
+      <div class="agent-sub">No LLM — pure data processing</div>
+      <div class="agent-list">
+        • Parse RSS/JSON responses<br>
+        • Clean HTML, strip tags<br>
+        • Truncate to token limits<br>
+        • Deduplicate by URL hash<br>
+        • Store raw articles → SQLite
+      </div>
+    </div>
+    
+    <div class="agent analysis">
+      <div class="agent-title">ANALYSIS AGENT (core AI)</div>
+      <div class="agent-sub">Loops over each article</div>
+      <div class="llm-grid">
+        <div class="llm-task groq">
+          <div class="llm-task-name">Relevance Score</div>
+          <div class="llm-task-model">🟢 Groq Llama 70B · FREE</div>
+        </div>
+        <div class="llm-task deepseek">
+          <div class="llm-task-name">Summarization</div>
+          <div class="llm-task-model">🔵 DeepSeek V4 · $0.14/M</div>
+        </div>
+        <div class="llm-task deepseek">
+          <div class="llm-task-name">Trend Card Gen</div>
+          <div class="llm-task-model">🔵 DeepSeek V4 · $0.14/M</div>
+        </div>
+        <div class="llm-task groq">
+          <div class="llm-task-name">Time Horizon</div>
+          <div class="llm-task-model">🟢 Groq Llama 70B · FREE</div>
+        </div>
+      </div>
+      <div class="threshold">Only articles with relevance &gt; 0.6 proceed to summarization</div>
+    </div>
+    
+    <div class="agent evaluation">
+      <div class="agent-title">EVALUATION AGENT</div>
+      <div class="agent-sub">Quality gate before output</div>
+      <div class="agent-list">
+        • Faithfulness check (DeepSeek)<br>
+        • Score calibration (Groq)<br>
+        • Flag low-confidence → n8n<br>
+        • Log full trace → Langfuse
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="arrow-down">▼</div>
+
+<!-- LAYER 5 -->
+<div class="layer l5">
+  <div class="layer-label">Layer 5 — Observability + Storage (Free)</div>
+  <div class="storage-row">
+    <div class="storage-item">
+      <strong>📡 Langfuse</strong>
+      <span>Self-hosted Docker — traces, latency, cost tracking, evaluation scores</span>
+    </div>
+    <div class="storage-item">
+      <strong>🗄️ SQLite</strong>
+      <span>Trend cards, relevance scores, run history, article metadata</span>
+    </div>
+    <div class="storage-item">
+      <strong>📈 Eval Metrics Store</strong>
+      <span>Precision, recall, faithfulness scores tracked over time per prompt version</span>
+    </div>
+  </div>
+</div>
+
+<div class="arrow-down">▼</div>
+
+<!-- LAYER 6 -->
+<div class="layer l6">
+  <div class="layer-label">Layer 6 — Output + Delivery</div>
+  <div class="output-cards">
+    <div class="output-card">
+      <div class="output-title">Streamlit Dashboard</div>
+      <div class="output-list">
+        📋 Sidebar: configure keywords &amp; domains<br>
+        📊 Main: today's trend cards with scores<br>
+        🧪 Tab: evaluation metrics over time<br>
+        🔍 Tab: Langfuse trace explorer embed<br>
+        ▶️ Button: manual pipeline trigger
+      </div>
+    </div>
+    <div class="output-card">
+      <div class="output-title">Export Formats</div>
+      <div class="output-list">
+        📄 PDF Trend Report<br>
+        📊 PowerPoint Deck<br>
+        📋 JSON / CSV Data<br>
+        📧 Email Digest (via n8n)
+      </div>
+    </div>
+    <div class="output-card">
+      <div class="output-title">n8n Notifications</div>
+      <div class="output-list">
+        📨 MS Teams message<br>
+        📧 Stakeholder email blast<br>
+        🔔 Slack webhook<br>
+        ✅ Approval requests for uncertain cards
+      </div>
+    </div>
+  </div>
+</div>
+
+<br>
+
+<!-- LEGEND -->
+<div class="legend">
+  <div class="legend-title">DUAL LLM STRATEGY:</div>
+  <div class="legend-item"><div class="legend-dot dot-groq"></div>Groq (Llama 3.3 70B) — Free forever · Fast · Simple tasks (scoring, classification)</div>
+  <div class="legend-item"><div class="legend-dot dot-ds"></div>DeepSeek V4 Flash — $0.14/M tokens (5M free) · High quality · Complex tasks (summaries, trend cards)</div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  🐳 All services via <span>docker-compose.yml</span> locally: n8n + FastAPI + Langfuse + SQLite + Streamlit &nbsp;|&nbsp; Total cost: <span>€0</span>
+</div>
+
+</div>
+</body>
+</html>

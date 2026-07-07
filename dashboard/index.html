@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MarketIntel — Market Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --primary-light: #eff6ff;
+    --purple: #7c3aed;
+    --purple-light: #f5f3ff;
+    --green: #059669;
+    --green-light: #ecfdf5;
+    --amber: #d97706;
+    --amber-light: #fffbeb;
+    --red: #dc2626;
+    --red-light: #fef2f2;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --light: #94a3b8;
+    --shadow: 0 1px 4px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.05);
+  }
+  html { font-family: 'Inter', system-ui, sans-serif; font-size: 15px; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; }
+  a { color: var(--primary); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button { font-family: inherit; cursor: pointer; border: none; outline: none; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── Navbar ── */
+  .navbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    height: 58px;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px;
+  }
+  .navbar-brand { display: flex; align-items: center; gap: 10px; }
+  .navbar-logo {
+    width: 34px; height: 34px;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; color: white;
+  }
+  .navbar-title { font-size: 16px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; }
+  .navbar-badge {
+    font-size: 10px; font-weight: 700; color: var(--primary);
+    background: var(--primary-light); padding: 2px 7px; border-radius: 20px;
+    letter-spacing: 0.3px;
+  }
+  .navbar-links { display: flex; align-items: center; gap: 6px; }
+  .navbar-link {
+    font-size: 13px; color: var(--muted); font-weight: 500;
+    padding: 6px 12px; border-radius: 7px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .navbar-link:hover { background: var(--bg); color: var(--text); text-decoration: none; }
+  .status-dot {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 500; color: var(--green);
+    padding: 5px 12px; background: var(--green-light);
+    border-radius: 20px; margin-left: 8px;
+  }
+  .status-dot::before {
+    content: ''; width: 7px; height: 7px;
+    background: var(--green); border-radius: 50%;
+    box-shadow: 0 0 6px var(--green);
+  }
+
+  /* ── Main wrapper ── */
+  .main { margin-top: 58px; max-width: 1280px; margin-left: auto; margin-right: auto; padding: 36px 32px; }
+
+  /* ── Page header ── */
+  .page-header { margin-bottom: 28px; }
+  .page-title { font-size: 26px; font-weight: 800; color: var(--text); letter-spacing: -0.5px; }
+  .page-subtitle { font-size: 14px; color: var(--muted); margin-top: 5px; }
+
+  /* ── Cards / panels ── */
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+  }
+
+  /* ── Control bar ── */
+  .control-bar { padding: 20px 24px; margin-bottom: 24px; }
+  .control-bar-title {
+    font-size: 11px; font-weight: 700; color: var(--light);
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px;
+  }
+  .control-row { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+  .control-group { display: flex; flex-direction: column; gap: 6px; }
+  .control-group.grow { flex: 1; min-width: 240px; }
+  .control-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .control-input {
+    height: 40px; padding: 0 14px; border: 1.5px solid var(--border);
+    border-radius: 9px; font-size: 13px; font-family: inherit;
+    color: var(--text); background: white; transition: border 0.15s, box-shadow 0.15s;
+    width: 100%;
+  }
+  .control-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+  .slider-wrap { display: flex; flex-direction: column; gap: 6px; min-width: 160px; }
+  .slider-row { display: flex; align-items: center; gap: 10px; }
+  .slider-val {
+    font-size: 14px; font-weight: 700; color: var(--primary);
+    min-width: 40px; text-align: right;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; width: 140px; height: 5px;
+    border-radius: 3px; background: var(--border); cursor: pointer;
+    transition: background 0.15s;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 18px; height: 18px;
+    border-radius: 50%; background: var(--primary);
+    border: 2px solid white; box-shadow: 0 1px 4px rgba(37,99,235,0.3);
+    cursor: pointer; transition: transform 0.1s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+  .toggle-wrap { display: flex; align-items: center; gap: 8px; cursor: pointer; padding-bottom: 2px; }
+  .toggle-label { font-size: 13px; font-weight: 500; color: var(--muted); user-select: none; }
+  .toggle { position: relative; width: 36px; height: 20px; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; inset: 0; background: var(--border); border-radius: 20px;
+    transition: 0.2s; cursor: pointer;
+  }
+  .toggle-slider::before {
+    content: ''; position: absolute;
+    width: 14px; height: 14px; left: 3px; bottom: 3px;
+    background: white; border-radius: 50%; transition: 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  }
+  .toggle input:checked + .toggle-slider { background: var(--primary); }
+  .toggle input:checked + .toggle-slider::before { transform: translateX(16px); }
+  .btn {
+    height: 40px; padding: 0 20px; border-radius: 9px;
+    font-size: 13px; font-weight: 600; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 7px;
+    transition: all 0.15s; white-space: nowrap; cursor: pointer;
+  }
+  .btn-primary {
+    background: var(--primary); color: white; border: none;
+    box-shadow: 0 2px 8px rgba(37,99,235,0.28);
+  }
+  .btn-primary:hover { background: var(--primary-dark); box-shadow: 0 4px 14px rgba(37,99,235,0.38); transform: translateY(-1px); }
+  .btn-secondary {
+    background: white; color: var(--muted);
+    border: 1.5px solid var(--border);
+  }
+  .btn-secondary:hover { background: var(--bg); color: var(--text); }
+
+  /* ── Progress banner ── */
+  .progress-banner {
+    background: var(--primary-light); border: 1px solid #bfdbfe;
+    border-radius: 12px; padding: 14px 20px;
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 20px;
+  }
+  .progress-spinner {
+    width: 20px; height: 20px; border: 2.5px solid #bfdbfe;
+    border-top-color: var(--primary); border-radius: 50%;
+    animation: spin 0.8s linear infinite; flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .progress-text { flex: 1; }
+  .progress-title { font-size: 14px; font-weight: 600; color: #1e40af; }
+  .progress-sub { font-size: 13px; color: #3b82f6; margin-top: 2px; }
+  .progress-bar-wrap {
+    height: 5px; background: #bfdbfe; border-radius: 3px;
+    margin-top: 10px; overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%; background: var(--primary); border-radius: 3px;
+    transition: width 0.4s ease; width: 0%;
+  }
+
+  /* ── Stats row ── */
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card { padding: 20px 24px; }
+  .stat-label { font-size: 11px; font-weight: 700; color: var(--light); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+  .stat-value { font-size: 30px; font-weight: 800; color: var(--text); letter-spacing: -1px; }
+  .stat-desc { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* ── Tabs ── */
+  .tabs-wrap { margin-bottom: 20px; }
+  .tab-list {
+    display: flex; gap: 0; border-bottom: 2px solid var(--border);
+  }
+  .tab-btn {
+    padding: 12px 24px; font-size: 14px; font-weight: 500;
+    color: var(--muted); background: transparent; border: none;
+    border-bottom: 2px solid transparent; margin-bottom: -2px;
+    cursor: pointer; transition: color 0.15s, border-color 0.15s;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--primary); font-weight: 600; border-bottom-color: var(--primary); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── Empty state ── */
+  .empty {
+    padding: 80px 40px; text-align: center;
+  }
+  .empty-icon { font-size: 52px; margin-bottom: 16px; }
+  .empty-title { font-size: 19px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+  .empty-sub { font-size: 14px; color: var(--muted); max-width: 360px; margin: 0 auto; line-height: 1.6; }
+
+  /* ── Cards filter bar ── */
+  .cards-meta {
+    font-size: 13px; color: var(--muted); margin-bottom: 16px;
+  }
+  .cards-meta strong { color: var(--text); }
+
+  /* ── Trend card ── */
+  .trend-card {
+    background: white; border: 1px solid var(--border);
+    border-radius: 12px; margin-bottom: 10px;
+    box-shadow: var(--shadow); overflow: hidden;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .trend-card:hover { border-color: #93c5fd; box-shadow: var(--shadow-md); }
+  .trend-card-header {
+    padding: 16px 20px; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px;
+  }
+  .trend-card-title-wrap { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+  .horizon-dot {
+    width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+  }
+  .trend-card-title { font-size: 15px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .trend-card-badges { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+  .badge {
+    font-size: 11px; font-weight: 600; padding: 3px 10px;
+    border-radius: 20px; border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .badge-review { background: var(--red-light); color: var(--red); border-color: #fecaca; }
+  .chevron {
+    width: 18px; height: 18px; color: var(--light); flex-shrink: 0;
+    transition: transform 0.2s;
+  }
+  .trend-card.open .chevron { transform: rotate(180deg); }
+  .trend-card-body {
+    display: none; padding: 0 20px 20px; border-top: 1px solid #f8fafc;
+  }
+  .trend-card.open .trend-card-body { display: block; }
+
+  /* Card body elements */
+  .card-badges-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
+  .score-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .score-label { font-size: 11px; font-weight: 700; color: var(--light); text-transform: uppercase; letter-spacing: 0.8px; flex-shrink: 0; }
+  .score-track { flex: 1; height: 7px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+  .score-fill { height: 100%; background: var(--primary); border-radius: 4px; transition: width 0.5s ease; }
+  .score-pct { font-size: 15px; font-weight: 700; color: var(--primary); min-width: 42px; text-align: right; }
+  .block-section {
+    border-radius: 0 10px 10px 0; padding: 14px 16px; margin-bottom: 12px;
+  }
+  .block-section-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 8px; }
+  .block-section-text { font-size: 14px; line-height: 1.75; color: #374151; }
+  .card-footer { display: flex; align-items: center; gap: 16px; padding-top: 12px; border-top: 1px solid var(--border); margin-top: 4px; }
+  .card-footer a { font-size: 13px; font-weight: 500; color: var(--primary); }
+  .card-footer a:hover { text-decoration: underline; }
+  .faithfulness-tag { font-size: 12px; font-weight: 500; }
+
+  /* ── Analytics ── */
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .chart-panel { padding: 24px; }
+  .chart-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 16px; }
+  canvas { max-height: 260px; }
+  .chart-full { grid-column: 1 / -1; }
+
+  /* ── LLM Traces ── */
+  .traces-info { padding: 24px; margin-bottom: 20px; }
+  .traces-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  .traces-sub { font-size: 14px; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
+  .traces-dots { display: flex; gap: 20px; flex-wrap: wrap; }
+  .trace-dot { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); }
+  .trace-dot::before {
+    content: ''; width: 9px; height: 9px; border-radius: 50%;
+    background: var(--c, var(--primary));
+  }
+  .traces-frame { width: 100%; height: 660px; border: 1px solid var(--border); border-radius: 12px; }
+
+  /* ── Notification toast ── */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 999;
+    padding: 14px 20px; border-radius: 12px; font-size: 14px; font-weight: 500;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+    display: flex; align-items: center; gap: 10px;
+    transform: translateY(80px); opacity: 0;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+    max-width: 380px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast-success { background: var(--green-light); color: var(--green); border: 1px solid #a7f3d0; }
+  .toast-error { background: var(--red-light); color: var(--red); border: 1px solid #fecaca; }
+  .toast-info { background: var(--primary-light); color: var(--primary); border: 1px solid #bfdbfe; }
+
+  @media (max-width: 768px) {
+    .main { padding: 24px 16px; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .charts-grid { grid-template-columns: 1fr; }
+    .control-row { flex-direction: column; }
+    .navbar { padding: 0 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Navbar ── -->
+<nav class="navbar">
+  <div class="navbar-brand">
+    <div class="navbar-logo">📡</div>
+    <span class="navbar-title">MarketIntel</span>
+    <span class="navbar-badge">BETA</span>
+  </div>
+  <div class="navbar-links">
+    <a class="navbar-link" href="http://localhost:8000/docs" target="_blank">API Docs</a>
+    <a class="navbar-link" href="http://localhost:5678" target="_blank">n8n</a>
+    <a class="navbar-link" href="http://localhost:3000" target="_blank">Langfuse</a>
+    <span class="status-dot">Live</span>
+  </div>
+</nav>
+
+<!-- ── Main ── -->
+<div class="main">
+
+  <!-- Page header -->
+  <div class="page-header">
+    <h1 class="page-title">Market Intelligence Dashboard</h1>
+    <p class="page-subtitle">Multi-agent pipeline · Real-time news analysis · LangGraph + Groq + Langfuse</p>
+  </div>
+
+  <!-- Control bar -->
+  <div class="panel control-bar">
+    <div class="control-bar-title">Search &amp; Filters</div>
+    <div class="control-row">
+      <div class="control-group grow">
+        <label class="control-label">Domain Keywords (comma-separated)</label>
+        <input id="keywords" class="control-input" type="text"
+          value=""
+          placeholder="e.g. open banking, embedded finance, stablecoin" />
+      </div>
+      <div class="slider-wrap">
+        <span class="control-label">Min Relevance</span>
+        <div class="slider-row">
+          <input id="scoreSlider" type="range" min="0" max="1" step="0.05" value="0.6"
+            oninput="document.getElementById('scoreVal').textContent = (parseFloat(this.value)*100).toFixed(0)+'%'" />
+          <span class="slider-val" id="scoreVal">60%</span>
+        </div>
+      </div>
+      <label class="toggle-wrap">
+        <span class="toggle-label">Flagged only</span>
+        <span class="toggle">
+          <input type="checkbox" id="flaggedOnly" />
+          <span class="toggle-slider"></span>
+        </span>
+      </label>
+      <button class="btn btn-primary" onclick="runPipeline()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        Run Pipeline
+      </button>
+      <button class="btn btn-secondary" id="refreshBtn" onclick="clearResults()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+        Clear Results
+      </button>
+    </div>
+  </div>
+
+  <!-- Progress banner -->
+  <div class="progress-banner" id="progressBanner" style="display:none;">
+    <div class="progress-spinner"></div>
+    <div class="progress-text">
+      <div class="progress-title" id="progressTitle">Fetching &amp; analysing articles…</div>
+      <div class="progress-sub" id="progressSub">Starting pipeline</div>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressFill"></div></div>
+    </div>
+    <button class="btn btn-secondary" style="height:34px; font-size:12px;" onclick="cancelPoll()">Dismiss</button>
+  </div>
+
+  <!-- Stats row -->
+  <div class="stats-row">
+    <div class="panel stat-card">
+      <div class="stat-label">Avg Relevance Score</div>
+      <div class="stat-value" id="statRelevance">—</div>
+      <div class="stat-desc">Across cards in this run</div>
+    </div>
+    <div class="panel stat-card">
+      <div class="stat-label">Avg Faithfulness</div>
+      <div class="stat-value" id="statFaith">—</div>
+      <div class="stat-desc">LLM self-evaluation</div>
+    </div>
+    <div class="panel stat-card">
+      <div class="stat-label">Flagged for Review</div>
+      <div class="stat-value" id="statFlagged">—</div>
+      <div class="stat-desc">Low quality cards</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs-wrap">
+    <div class="tab-list">
+      <button class="tab-btn active" onclick="switchTab('cards', this)">
+        📋 &nbsp;Trend Cards <span id="cardCount" style="font-size:11px;background:#f1f5f9;padding:1px 7px;border-radius:20px;margin-left:4px;"></span>
+      </button>
+      <button class="tab-btn" onclick="switchTab('analytics', this)">📊 &nbsp;Analytics</button>
+      <button class="tab-btn" onclick="switchTab('traces', this)">🔍 &nbsp;LLM Traces</button>
+    </div>
+  </div>
+
+  <!-- Tab: Trend Cards -->
+  <div id="tab-cards" class="tab-panel active">
+    <p class="cards-meta" id="cardsMeta"></p>
+    <div id="cardsContainer">
+      <div class="panel empty">
+        <div class="empty-icon">🔍</div>
+        <div class="empty-title">No trend cards yet</div>
+        <div class="empty-sub">Enter domain keywords and click <strong>Run Pipeline</strong> to fetch and analyse live news articles.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab: Analytics -->
+  <div id="tab-analytics" class="tab-panel">
+    <div id="analyticsContainer">
+      <div class="panel empty">
+        <div class="empty-icon">📊</div>
+        <div class="empty-title">No data yet</div>
+        <div class="empty-sub">Run the pipeline to generate analytics.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab: LLM Traces -->
+  <div id="tab-traces" class="tab-panel">
+    <div class="panel traces-info">
+      <div class="traces-title">LLM Observability — Langfuse</div>
+      <div class="traces-sub">
+        Every LLM call is traced with prompts, completions, latency, and quality scores.
+        Open <a href="http://localhost:3000" target="_blank">localhost:3000 ↗</a> for the full dashboard.
+      </div>
+      <div class="traces-dots">
+        <span class="trace-dot" style="--c:#059669">relevance_scoring</span>
+        <span class="trace-dot" style="--c:#2563eb">summarisation</span>
+        <span class="trace-dot" style="--c:#7c3aed">trend_card_generation</span>
+        <span class="trace-dot" style="--c:#d97706">faithfulness_check</span>
+      </div>
+    </div>
+    <iframe class="traces-frame" src="http://localhost:3000" title="Langfuse"></iframe>
+  </div>
+
+</div><!-- /main -->
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'http://localhost:8000';
+let pollTimer = null;
+let horizonChart = null;
+let scoreChart = null;
+let pipelineRanThisSession = false;
+let currentRunId = null;
+let cardsRunId = null;  // run_id that actually has cards (may be a previous run if keywords were cached)
+let allRunCards = [];   // all cards for cardsRunId (min_score=0), used by analytics
+
+const HORIZON = {
+  '1-2 years': { color: '#059669', bg: '#ecfdf5', border: '#a7f3d0', label: 'Near-term' },
+  '3-5 years': { color: '#d97706', bg: '#fffbeb', border: '#fde68a', label: 'Mid-term' },
+  '5+ years':  { color: '#dc2626', bg: '#fef2f2', border: '#fecaca', label: 'Long-term' },
+};
+const ACTION = {
+  'Monitor':     { color: '#2563eb', bg: '#eff6ff', border: '#bfdbfe' },
+  'Investigate': { color: '#d97706', bg: '#fffbeb', border: '#fde68a' },
+  'Pilot':       { color: '#7c3aed', bg: '#f5f3ff', border: '#ddd6fe' },
+  'Act Now':     { color: '#dc2626', bg: '#fef2f2', border: '#fecaca' },
+};
+
+// ── Toast ──────────────────────────────────────────────────────────────
+function toast(msg, type = 'info') {
+  const el = document.getElementById('toast');
+  el.className = `toast toast-${type} show`;
+  el.innerHTML = (type === 'success' ? '✓ ' : type === 'error' ? '✗ ' : 'ℹ ') + msg;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.classList.remove('show'); }, 3800);
+}
+
+// ── Tab switching ──────────────────────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'analytics' && pipelineRanThisSession) loadAnalytics();
+}
+
+// ── API helpers ────────────────────────────────────────────────────────
+async function apiFetch(path, opts = {}) {
+  const r = await fetch(API + path, opts);
+  if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+  return r.json();
+}
+
+const EMPTY_CARDS_HTML = `
+  <div class="panel empty">
+    <div class="empty-icon">🔍</div>
+    <div class="empty-title">No trend cards yet</div>
+    <div class="empty-sub">Enter domain keywords and click <strong>Run Pipeline</strong> to fetch and analyse live news articles.</div>
+  </div>`;
+
+const EMPTY_ANALYTICS_HTML = `
+  <div class="panel empty">
+    <div class="empty-icon">📊</div>
+    <div class="empty-title">No data yet</div>
+    <div class="empty-sub">Run the pipeline to generate analytics.</div>
+  </div>`;
+
+function clearResults() {
+  // Reset cards
+  document.getElementById('cardsContainer').innerHTML = EMPTY_CARDS_HTML;
+  document.getElementById('cardsMeta').innerHTML = '';
+  document.getElementById('cardCount').textContent = '';
+  // Reset analytics
+  if (horizonChart)  { horizonChart.destroy();  horizonChart  = null; }
+  if (scoreChart)    { scoreChart.destroy();     scoreChart    = null; }
+  document.getElementById('analyticsContainer').innerHTML = EMPTY_ANALYTICS_HTML;
+  // Reset stats
+  document.getElementById('statRelevance').textContent = '—';
+  document.getElementById('statFaith').textContent = '—';
+  document.getElementById('statFlagged').textContent = '—';
+  pipelineRanThisSession = false;
+  currentRunId = null;
+  cardsRunId = null;
+  allRunCards = [];
+}
+
+async function loadCards(cached = false) {
+  const keywords = document.getElementById('keywords').value.split(',').map(k => k.trim()).filter(Boolean);
+  const score = document.getElementById('scoreSlider').value;
+  const flagged = document.getElementById('flaggedOnly').checked;
+  const params = new URLSearchParams({ limit: 50, min_score: score });
+  if (cardsRunId) params.set('run_id', cardsRunId);
+  if (flagged) params.set('needs_review', 'true');
+  keywords.forEach(k => params.append('keywords', k));
+
+  try {
+    const cards = await apiFetch(`/api/trends?${params}`);
+    renderCards(cards, keywords, parseFloat(score), cached);
+  } catch (e) {
+    document.getElementById('cardsContainer').innerHTML =
+      `<div class="panel empty"><div class="empty-icon">⚠️</div>
+       <div class="empty-title">Could not load cards</div>
+       <div class="empty-sub">${e.message}</div></div>`;
+  }
+}
+
+// ── Render cards ───────────────────────────────────────────────────────
+function renderCards(cards, keywords, minScore, cached = false) {
+  const container = document.getElementById('cardsContainer');
+  const countEl = document.getElementById('cardCount');
+  const metaEl = document.getElementById('cardsMeta');
+
+  if (!cards || cards.length === 0) {
+    countEl.textContent = '';
+    metaEl.textContent = '';
+    document.getElementById('statRelevance').textContent = '—';
+    document.getElementById('statFaith').textContent = '—';
+    document.getElementById('statFlagged').textContent = '—';
+    container.innerHTML = `<div class="panel empty">
+      <div class="empty-icon">🔍</div>
+      <div class="empty-title">No trend cards found</div>
+      <div class="empty-sub">Try different keywords or lower the relevance threshold. Click <strong>Run Pipeline</strong> to fetch fresh articles.</div>
+    </div>`;
+    return;
+  }
+
+  // Compute stats from the exact cards being shown
+  const avgRel = cards.reduce((s, c) => s + (c.relevance_score || 0), 0) / cards.length;
+  const faithCards = cards.filter(c => c.faithfulness_score != null);
+  const avgFaith = faithCards.length
+    ? faithCards.reduce((s, c) => s + c.faithfulness_score, 0) / faithCards.length
+    : null;
+  const flaggedCount = cards.filter(c => c.needs_review).length;
+  document.getElementById('statRelevance').textContent = pct(avgRel);
+  document.getElementById('statFaith').textContent = avgFaith != null ? pct(avgFaith) : '—';
+  document.getElementById('statFlagged').textContent = flaggedCount;
+
+  countEl.textContent = cards.length;
+  metaEl.innerHTML = `
+    <strong>${cards.length}</strong> card${cards.length !== 1 ? 's' : ''}
+    &nbsp;·&nbsp; relevance ≥ ${pct(minScore)}
+    &nbsp;·&nbsp; <em>${keywords.join(', ')}</em>
+    ${cached ? `&nbsp;·&nbsp;<span style="background:#f1f5f9; color:#64748b; font-size:11px; font-weight:600;
+      padding:2px 8px; border-radius:20px; border:1px solid #e2e8f0;">💾 Saved from previous run</span>` : ''}`;
+
+  container.innerHTML = cards.map((c, i) => {
+    const h = HORIZON[c.time_horizon] || { color: '#6366f1', bg: '#f5f3ff', border: '#ddd6fe', label: 'Unknown' };
+    const a = ACTION[c.recommended_action] || ACTION['Monitor'];
+    const rel = c.relevance_score || 0;
+    const faith = c.faithfulness_score;
+    const review = c.needs_review;
+
+    const reviewBadge = review
+      ? `<span class="badge badge-review">⚠ Needs Review</span>` : '';
+
+    const faithHtml = faith != null
+      ? `<span class="faithfulness-tag" style="color:${faith >= 0.75 ? '#059669' : '#d97706'}">
+           ✓ Faithfulness ${pct(faith)}</span>` : '';
+
+    const srcHtml = c.url
+      ? `<a href="${c.url}" target="_blank">↗ ${c.source || 'Read source'}</a>` : '';
+
+    return `
+    <div class="trend-card" id="card-${i}">
+      <div class="trend-card-header" onclick="toggleCard(${i})">
+        <div class="trend-card-title-wrap">
+          <div class="horizon-dot" style="background:${h.color}"></div>
+          <span class="trend-card-title">${esc(c.title)}</span>
+        </div>
+        <div class="trend-card-badges">
+          ${reviewBadge}
+          <span class="badge" style="background:${h.bg};color:${h.color};border-color:${h.border}">
+            ${c.time_horizon || '—'}
+          </span>
+          <span class="badge" style="background:${a.bg};color:${a.color};border-color:${a.border}">
+            ${c.recommended_action || 'Monitor'}
+          </span>
+        </div>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </div>
+      <div class="trend-card-body">
+        <div class="card-badges-row">
+          <span class="badge" style="background:${h.bg};color:${h.color};border-color:${h.border}">
+            ⏱ ${c.time_horizon} · ${h.label}
+          </span>
+          <span class="badge" style="background:${a.bg};color:${a.color};border-color:${a.border}">
+            ⚡ ${c.recommended_action}
+          </span>
+          <span class="badge" style="background:#f8fafc;color:#475569;border-color:#e2e8f0">
+            🏷 ${esc(c.domain || '—')}
+          </span>
+        </div>
+
+        <div class="score-row">
+          <span class="score-label">Relevance</span>
+          <div class="score-track">
+            <div class="score-fill" style="width:${rel * 100}%"></div>
+          </div>
+          <span class="score-pct">${pct(rel)}</span>
+        </div>
+
+        <div class="block-section" style="background:#f8fafc;border-left:4px solid #2563eb;">
+          <div class="block-section-label" style="color:#2563eb;">Summary</div>
+          <div class="block-section-text">${esc(c.summary || '')}</div>
+        </div>
+
+        <div class="block-section" style="background:#f5f3ff;border-left:4px solid #7c3aed;">
+          <div class="block-section-label" style="color:#7c3aed;">Why It Matters</div>
+          <div class="block-section-text">${esc(c.why_it_matters || '')}</div>
+        </div>
+
+        <div class="card-footer">
+          ${faithHtml}
+          ${srcHtml}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleCard(i) {
+  document.getElementById('card-' + i).classList.toggle('open');
+}
+
+// ── Run pipeline ───────────────────────────────────────────────────────
+async function runPipeline() {
+  const keywords = document.getElementById('keywords').value.split(',').map(k => k.trim()).filter(Boolean);
+  if (!keywords.length) { toast('Please enter at least one keyword.', 'error'); return; }
+
+  try {
+    const data = await apiFetch('/api/pipeline/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ articles: [], domain_keywords: keywords }),
+    });
+    currentRunId = data.run_id;
+    toast('Pipeline started!', 'info');
+    startPoll(data.run_id);
+  } catch (e) {
+    toast('Failed to start pipeline: ' + e.message, 'error');
+  }
+}
+
+// ── Polling ────────────────────────────────────────────────────────────
+function startPoll(runId) {
+  showProgress('Fetching & analysing articles…', 'Starting', 0);
+  // The run row is created a moment after the request returns, so tolerate
+  // a few early 404s before giving up.
+  let missCount = 0;
+  const MAX_MISSES = 5;
+  pollTimer = setInterval(async () => {
+    try {
+      const s = await apiFetch(`/api/pipeline/status/${runId}`);
+      missCount = 0;
+      const pctVal = s.total ? s.processed / s.total : 0;
+      showProgress('Fetching & analysing articles…', `${s.processed} of ${s.total || '?'} scored`, pctVal);
+
+      if (s.status === 'complete') {
+        clearInterval(pollTimer); pollTimer = null;
+        hideProgress();
+        const msg = s.processed > 0
+          ? `✓ Complete — ${s.processed} trend cards generated`
+          : `✓ Complete — using saved results from a previous run`;
+        toast(msg, 'success');
+        pipelineRanThisSession = true;
+        // Backend tells us which run_id actually has cards (may be a prior cached run)
+        cardsRunId = s.cards_run_id || currentRunId;
+        const isCachedRun = s.processed === 0;
+        try {
+          const p = new URLSearchParams({ limit: 200, min_score: 0 });
+          if (cardsRunId) p.set('run_id', cardsRunId);
+          allRunCards = await apiFetch(`/api/trends?${p}`);
+        } catch { allRunCards = []; }
+        loadCards(isCachedRun);
+        // If analytics tab is already open, refresh it now rather than waiting for a tab switch
+        if (document.getElementById('tab-analytics').classList.contains('active')) {
+          loadAnalytics();
+        }
+      } else if (s.status === 'failed') {
+        clearInterval(pollTimer); pollTimer = null;
+        hideProgress();
+        toast('Pipeline failed — check backend logs.', 'error');
+      }
+    } catch {
+      missCount++;
+      if (missCount >= MAX_MISSES) {
+        clearInterval(pollTimer); pollTimer = null;
+        hideProgress();
+        toast('Lost contact with the pipeline run.', 'error');
+      }
+    }
+  }, 2000);
+}
+
+function cancelPoll() { clearInterval(pollTimer); pollTimer = null; hideProgress(); }
+
+function showProgress(title, sub, pctVal) {
+  document.getElementById('progressBanner').style.display = 'flex';
+  document.getElementById('progressTitle').textContent = title;
+  document.getElementById('progressSub').textContent = sub;
+  document.getElementById('progressFill').style.width = (pctVal * 100) + '%';
+}
+function hideProgress() { document.getElementById('progressBanner').style.display = 'none'; }
+
+// ── Analytics ──────────────────────────────────────────────────────────
+function loadAnalytics() {
+  renderAnalytics(allRunCards);
+}
+
+function renderAnalytics(cards) {
+  const container = document.getElementById('analyticsContainer');
+  if (!cards || !cards.length) {
+    container.innerHTML = `<div class="panel empty"><div class="empty-icon">📊</div>
+      <div class="empty-title">No data yet</div>
+      <div class="empty-sub">Run the pipeline to generate analytics.</div></div>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="charts-grid">
+      <div class="panel chart-panel">
+        <div class="chart-title">Time Horizon Distribution</div>
+        <canvas id="horizonChart"></canvas>
+      </div>
+      <div class="panel chart-panel">
+        <div class="chart-title">Relevance Score Distribution</div>
+        <canvas id="scoreChart"></canvas>
+      </div>
+    </div>`;
+
+  // Horizon chart
+  const horizonCounts = {};
+  cards.forEach(c => { horizonCounts[c.time_horizon] = (horizonCounts[c.time_horizon] || 0) + 1; });
+  const horizonColors = { '1-2 years': '#059669', '3-5 years': '#d97706', '5+ years': '#dc2626' };
+  if (horizonChart) horizonChart.destroy();
+  horizonChart = new Chart(document.getElementById('horizonChart'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(horizonCounts),
+      datasets: [{ data: Object.values(horizonCounts),
+        backgroundColor: Object.keys(horizonCounts).map(k => horizonColors[k] || '#6366f1'),
+        borderWidth: 0, hoverOffset: 6 }],
+    },
+    options: { plugins: { legend: { position: 'bottom', labels: { color: '#64748b', font: { family: 'Inter', size: 12 } } } }, cutout: '60%' },
+  });
+
+  // Score histogram
+  const buckets = Array(10).fill(0);
+  cards.forEach(c => { const b = Math.min(9, Math.floor((c.relevance_score || 0) * 10)); buckets[b]++; });
+  if (scoreChart) scoreChart.destroy();
+  scoreChart = new Chart(document.getElementById('scoreChart'), {
+    type: 'bar',
+    data: {
+      labels: ['0–10%','10–20%','20–30%','30–40%','40–50%','50–60%','60–70%','70–80%','80–90%','90–100%'],
+      datasets: [{ data: buckets, backgroundColor: '#2563eb', borderRadius: 6, borderSkipped: false }],
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: '#f1f5f9' }, ticks: { color: '#94a3b8', font: { size: 10 } } },
+        y: { grid: { color: '#f1f5f9' }, ticks: { color: '#94a3b8', stepSize: 1 } },
+      },
+    },
+  });
+
+}
+
+// ── Utils ──────────────────────────────────────────────────────────────
+function pct(v) { return v != null ? Math.round(v * 100) + '%' : '—'; }
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Re-filter when slider / toggle changes (only after pipeline ran) ───
+document.getElementById('scoreSlider').addEventListener('change', () => {
+  if (pipelineRanThisSession) loadCards();
+});
+document.getElementById('flaggedOnly').addEventListener('change', () => {
+  if (pipelineRanThisSession) loadCards();
+});
+
+// Nothing loads on page open — results appear only after Run Pipeline.
+</script>
+</body>
+</html>
