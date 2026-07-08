@@ -11,6 +11,10 @@ data/*.db
 data/*.db-shm
 data/*.db-wal
 
+# Node / dashboard
+dashboard/node_modules/
+dashboard/dist/
+
 # OS
 .DS_Store
 Thumbs.db

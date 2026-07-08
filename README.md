@@ -29,8 +29,8 @@ An end-to-end, multi-agent AI pipeline that monitors news sources, scores articl
                                │
                ┌───────────────┼──────────────────┐
                ▼               ▼                  ▼
-         HTML Dashboard   Langfuse            n8n
-         (Nginx)          (traces)       (automation)
+         React Dashboard  Langfuse            n8n
+         (Vite + Nginx)   (traces)       (automation)
          :8501            :3000             :5678
 ```
 
@@ -41,7 +41,7 @@ An end-to-end, multi-agent AI pipeline that monitors news sources, scores articl
 | Service   | Port | Description                                    |
 |-----------|------|------------------------------------------------|
 | backend   | 8000 | FastAPI + LangGraph pipeline                   |
-| dashboard | 8501 | Static HTML dashboard (served by Nginx)        |
+| dashboard | 8501 | React (Vite) dashboard, built and served by Nginx |
 | n8n       | 5678 | Workflow automation (optional, cron triggers)  |
 | langfuse  | 3000 | LLM observability (self-hosted)                |
 | postgres  | 5432 | PostgreSQL for Langfuse only (internal)        |
